@@ -40,84 +40,6 @@ char * dst_pathname               = NULL;
 char dst_pathname_cr[64]          = {0};
 static int gPcSim                 = 0;
 
-#ifndef BUILD_RBUS /*FIXME: mrollins: completely removed the functionality when rbus enabled -- do we need to add it back with rbus ? */
-static const char* msg_path       = "/com/cisco/spvtg/ccsp/phpext" ;
-static const char* msg_interface  = "com.cisco.spvtg.ccsp.phpext" ;
-static const char* msg_method     = "__send" ;
-static const char* Introspect_msg = "<?xml version=\"1.0\" encoding=\"UTF-8\" ?>\n"
-                                    "<node name=\"/com/cisco/ccsp/dbus\">\n"
-                                    "  <interface name=\"org.freedesktop.DBus.Introspectable\">\n"
-                                    "    <method name=\"Introspect\">\n"
-                                    "      <arg name=\"data\" direction=\"out\" type=\"s\"/>\n"
-                                    "    </method>\n"
-                                    "  </interface>\n"
-                                    "  <interface name=\"ccsp.msg\">\n"
-                                    "    <method name=\"__send\">\n"
-                                    "      <arg type=\"s\" name=\"from\" direction=\"in\" />\n"
-                                    "      <arg type=\"s\" name=\"request\" direction=\"in\" />\n"
-                                    "      <arg type=\"s\" name=\"response\" direction=\"out\" />\n"
-                                    "    </method>\n"
-                                    "    <method name=\"__app_request\">\n"
-                                    "      <arg type=\"s\" name=\"from\" direction=\"in\" />\n"
-                                    "      <arg type=\"s\" name=\"request\" direction=\"in\" />\n"
-                                    "      <arg type=\"s\" name=\"argu\" direction=\"in\" />\n"
-                                    "      <arg type=\"s\" name=\"response\" direction=\"out\" />\n"
-                                    "    </method>\n"
-                                    "  </interface>\n"
-                                    "</node>\n"
-                                    ;
-
-DBusHandlerResult path_message_func(DBusConnection* conn, DBusMessage* message, void* user_data)
-{
-    const char *interface = dbus_message_get_interface(message);
-    const char *method   = dbus_message_get_member(message);
-    DBusMessage *reply;
-    //char tmp[4098];
-    char *resp = "888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888";
-    char *from = 0;
-    char *req = 0;
-    char * err_msg  = DBUS_ERROR_NOT_SUPPORTED;
-
-    reply = dbus_message_new_method_return (message);
-    if (reply == NULL)
-    {
-        return DBUS_HANDLER_RESULT_HANDLED;
-    }
-
-    if(!strcmp("org.freedesktop.DBus.Introspectable", interface)  && !strcmp(method, "Introspect"))
-    {
-        if ( !dbus_message_append_args (reply, DBUS_TYPE_STRING, &Introspect_msg, DBUS_TYPE_INVALID))
-
-        if (!dbus_connection_send (conn, reply, NULL))
-
-        dbus_message_unref (reply);
-        return DBUS_HANDLER_RESULT_HANDLED;
-    }
-
-
-    if (!strcmp(msg_interface, interface) && !strcmp(method, msg_method))
-    {
-
-        if(dbus_message_get_args (message,
-                                NULL,
-                                DBUS_TYPE_STRING, &from,
-                                DBUS_TYPE_STRING, &req,
-                                DBUS_TYPE_INVALID))
-        {
-            dbus_message_append_args (reply, DBUS_TYPE_STRING, &resp, DBUS_TYPE_INVALID);
-            if (!dbus_connection_send (conn, reply, NULL))
-                dbus_message_unref (reply);
-        }
-
-        return DBUS_HANDLER_RESULT_HANDLED;
-    }
-    dbus_message_set_error_name (reply, err_msg) ;
-    dbus_connection_send (conn, reply, NULL);
-    dbus_message_unref (reply);
-    return DBUS_HANDLER_RESULT_HANDLED;
-}
-#endif
-
 int UiDbusClientGetDestComponent(char* pObjName,char** ppDestComponentName, char** ppDestPath, char* pSystemPrefix)
 {
     int                         ret;
@@ -222,20 +144,12 @@ int cosa_init()
     CosaPhpExtLog("Message bus init failed, error code = %d!\n", iReturnStatus);
   }
   
-#ifndef BUILD_RBUS
-  CCSP_Msg_SleepInMilliSeconds(1000);
-  CCSP_Message_Bus_Register_Path(bus_handle, msg_path, path_message_func, 0);
-#endif
   return 1;
 }
 
 void cosa_shutdown()
 {
     CosaPhpExtLog("COSA PHP extension exits...\n");
-#ifndef BUILD_RBUS /*TODO fix ccsp_message_bus.h: it doesn't define CCSP_Message_Bus_Exit if BUILD_RBUS enabled*/
-    if (bus_handle)
-      CCSP_Message_Bus_Exit(bus_handle); 
-#endif
 }
 
 int get_array_length(duk_context *ctx, duk_idx_t i)
